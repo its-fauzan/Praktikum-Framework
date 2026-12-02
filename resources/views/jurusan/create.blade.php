@@ -4,6 +4,15 @@
 <head>
   <meta charset="UTF-8">
   <title>Tambah Jurusan</title>
+  <style>
+    div {
+      margin-bottom: 12px;
+    }
+
+    label {
+      display: block;
+    }
+  </style>
 </head>
 
 <body>

@@ -9,7 +9,7 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('jurusans', function (Blueprint $table) {
-            $table->string('akreditasi', 2)->nullable()->after('nama');
+            $table->string('akreditasi', 20)->nullable()->after('nama');
         });
     }
 

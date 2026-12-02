@@ -18,10 +18,24 @@
       <td>{{ $jurusan->nama }}</td>
     </tr>
     <tr>
+      <td><strong>Jenjang</strong></td>
+      <td>{{ $jurusan->jenjang }}</td>
+    </tr>
+    <tr>
+      <td><strong>Akreditasi</strong></td>
+      <td>{{ $jurusan->akreditasi }}</td>
+    </tr>
+    <tr>
+      <td><strong>Keterangan</strong></td>
+      <td>{{ $jurusan->keterangan ?? '-' }}</td>
+    </tr>
+    <tr>
       <td><strong>Waktu Dibuat</strong></td>
-      <td>{{ $jurusan->created_at->format('d-m-Y H:i') }}</td>
+      <td>{{ $jurusan->created_at?->format('d-m-Y H:i') ?? '-' }}</td>
     </tr>
   </table>
+  <br>
+  <a href="{{ route('jurusan.index') }}">Kembali</a>
 </body>
 
 </html>

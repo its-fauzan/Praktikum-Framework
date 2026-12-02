@@ -4,20 +4,32 @@
 <head>
   <meta charset="UTF-8">
   <title>Ubah Jurusan</title>
+  <style>
+    div {
+      margin-bottom: 12px;
+    }
+
+    label {
+      display: block;
+    }
+  </style>
 </head>
 
 <body>
   <h1>Ubah Data Jurusan</h1>
+
   <form action="{{ route('jurusan.update', $jurusan->id) }}" method="POST">
     @csrf
     @method('PUT')
+
     <div>
       <label>Kode Jurusan</label>
-      <input type="text" name="kode" value="{{ old('code', $jurusan->kode) }}">
+      <input type="text" name="kode" value="{{ old('kode', $jurusan->kode) }}">
       @error('kode')
       <p style="color:red">{{ $message }}</p>
       @enderror
     </div>
+
     <div>
       <label>Nama Jurusan</label>
       <input type="text" name="nama" value="{{ old('nama', $jurusan->nama) }}">
