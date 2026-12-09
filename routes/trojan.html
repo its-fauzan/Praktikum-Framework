@@ -1,0 +1,1374 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Malware Attack-Chain Visualizer (Online Assets)</title>
+  <style>
+    :root {
+      --bg-page: #f1f5f9;
+      --bg-card: #ffffff;
+      --bg-subtle: #f8fafc;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --ink-primary: #0f172a;
+      --ink-secondary: #475569;
+      --ink-muted: #64748b;
+      --blue: #2563eb;
+      --blue-soft: #eff6ff;
+      --blue-border: #bfdbfe;
+      --red: #dc2626;
+      --red-soft: #fef2f2;
+      --red-border: #fecaca;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    body {
+      background: var(--bg-page);
+      color: var(--ink-primary);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+    }
+
+    .shell {
+      width: 100%;
+      max-width: 1140px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      box-shadow: 0 24px 50px -12px rgba(15, 23, 42, 0.08);
+      overflow: hidden;
+    }
+
+    /* Top Header */
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 18px 28px;
+      background: var(--bg-card);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .brand-icon {
+      width: 46px;
+      height: 46px;
+      border-radius: 12px;
+      background: var(--blue-soft);
+      border: 1.5px solid var(--blue-border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .brand h1 {
+      font-size: 18.5px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .brand p {
+      font-size: 13px;
+      color: var(--ink-secondary);
+      margin-top: 2px;
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .mode-switch {
+      display: flex;
+      background: var(--bg-page);
+      padding: 4px;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+    }
+
+    .mode-btn {
+      border: none;
+      background: transparent;
+      padding: 8px 16px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--ink-secondary);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      transition: all 0.25s ease;
+    }
+
+    .mode-btn.active {
+      background: var(--bg-card);
+      color: var(--blue);
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.07);
+    }
+
+    .autoplay-btn {
+      border: 1px solid var(--border-strong);
+      background: var(--bg-card);
+      color: var(--ink-primary);
+      padding: 8px 14px;
+      border-radius: 10px;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      transition: all 0.2s ease;
+    }
+
+    .autoplay-btn.running {
+      background: var(--blue-soft);
+      border-color: var(--blue);
+      color: var(--blue);
+    }
+
+    .autoplay-progress {
+      height: 3px;
+      width: 100%;
+    }
+    .autoplay-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--blue);
+      transition: width 0.15s linear;
+    }
+
+    /* 4-Stage Timeline */
+    .stepper-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      padding: 14px 28px;
+      background: var(--bg-subtle);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .step-card {
+      background: var(--bg-card);
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 14px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+    }
+
+    .step-card:hover {
+      border-color: var(--border-strong);
+    }
+
+    .step-card.active-blue {
+      border-color: var(--blue);
+      background: var(--blue-soft);
+    }
+
+    .step-card.active-red {
+      border-color: var(--red);
+      background: var(--red-soft);
+    }
+
+    .step-header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 3px;
+    }
+
+    .step-badge {
+      width: 21px;
+      height: 21px;
+      border-radius: 6px;
+      background: var(--bg-page);
+      color: var(--ink-secondary);
+      font-size: 11px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .step-card.active-blue .step-badge { background: var(--blue); color: #fff; }
+    .step-card.active-red .step-badge { background: var(--red); color: #fff; }
+
+    .step-title { font-size: 12.5px; font-weight: 800; color: var(--ink-primary); }
+    .step-sub { font-size: 11px; color: var(--ink-muted); padding-left: 29px; }
+
+    /* Interactive Stage */
+    .stage-wrapper {
+      padding: 16px 28px 0;
+      background: var(--bg-card);
+    }
+
+    .canvas-box {
+      position: relative;
+      width: 100%;
+      height: 415px;
+      border-radius: 16px;
+      border: 1.5px solid var(--border);
+      background-color: #ffffff;
+      background-image: radial-gradient(#cbd5e1 1px, transparent 1px);
+      background-size: 22px 22px;
+      overflow: hidden;
+    }
+
+    /* Background SVG Connectors */
+    .connector-layer {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    @keyframes flowDash {
+      to { stroke-dashoffset: -28; }
+    }
+
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-6px); }
+    }
+
+    @keyframes pulseRadar {
+      0% { transform: translate(-50%, -50%) scale(0.75); opacity: 0.75; }
+      100% { transform: translate(-50%, -50%) scale(1.65); opacity: 0; }
+    }
+
+    .stream-active {
+      stroke-dasharray: 7 7;
+      animation: flowDash 0.7s linear infinite;
+    }
+
+    .floating-img {
+      animation: floatSlow 3s ease-in-out infinite;
+    }
+
+    /* 3-Column Scene Layout */
+    .scene-grid {
+      position: relative;
+      z-index: 2;
+      display: grid;
+      grid-template-columns: 245px 1fr 245px;
+      gap: 56px;
+      height: 100%;
+      padding: 20px 24px;
+      align-items: stretch;
+    }
+
+    .col-card {
+      background: rgba(255, 255, 255, 0.96);
+      border: 2px solid var(--border-strong);
+      border-radius: 16px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      transition: all 0.4s ease;
+    }
+
+    .col-card.border-blue { border-color: var(--blue); box-shadow: 0 8px 24px -8px rgba(37, 99, 235, 0.22); }
+    .col-card.border-red { border-color: var(--red); box-shadow: 0 8px 24px -8px rgba(220, 38, 38, 0.25); }
+
+    .col-header {
+      padding: 10px 14px;
+      background: var(--bg-subtle);
+      border-bottom: 1.5px solid var(--border);
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      text-align: center;
+      color: var(--ink-primary);
+    }
+
+    .col-body {
+      flex: 1;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      text-align: center;
+    }
+
+    /* Illustration Stage inside Column 1 */
+    .hero-illustration {
+      position: relative;
+      width: 112px;
+      height: 104px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--blue-soft);
+      border: 1.5px solid var(--blue-border);
+      border-radius: 16px;
+      margin-top: 2px;
+    }
+
+    .hidden-bug-overlay {
+      position: absolute;
+      bottom: -8px;
+      right: -10px;
+      width: 44px;
+      height: 44px;
+      background: #ffffff;
+      border: 2px solid var(--red);
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 6px 14px rgba(220, 38, 38, 0.25);
+      transform: scale(0.6);
+      opacity: 0;
+      transition: all 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .hidden-bug-overlay.revealed {
+      transform: scale(1);
+      opacity: 1;
+    }
+
+    .info-pill-box {
+      width: 100%;
+      background: var(--bg-subtle);
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 10px;
+      transition: all 0.35s ease;
+    }
+
+    .info-pill-box.blue-box {
+      background: var(--blue-soft);
+      border-color: var(--blue);
+    }
+
+    .info-pill-box.red-box {
+      background: var(--red-soft);
+      border-color: var(--red);
+    }
+
+    /* Middle Column: Dual Layer OS Architecture */
+    .os-layers {
+      flex: 1;
+      padding: 14px 18px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .layer-panel {
+      flex: 1;
+      border-radius: 13px;
+      border: 1.5px solid var(--border-strong);
+      background: var(--bg-subtle);
+      padding: 11px 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: all 0.4s ease;
+    }
+
+    .layer-panel.user-active {
+      background: var(--blue-soft);
+      border-color: var(--blue);
+    }
+
+    .layer-panel.bg-infected {
+      background: var(--red-soft);
+      border-color: var(--red);
+    }
+
+    .layer-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .layer-label {
+      font-size: 10.5px;
+      font-weight: 800;
+      letter-spacing: 0.03em;
+      color: var(--ink-secondary);
+    }
+
+    .layer-tag {
+      font-size: 9.5px;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: #e2e8f0;
+      color: var(--ink-secondary);
+    }
+
+    .layer-panel.user-active .layer-tag { background: var(--blue); color: #fff; }
+    .layer-panel.bg-infected .layer-tag { background: var(--red); color: #fff; }
+
+    .layer-main {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-top: 6px;
+    }
+
+    .layer-icon-wrap {
+      width: 54px;
+      height: 54px;
+      border-radius: 12px;
+      background: #ffffff;
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .layer-divider {
+      position: relative;
+      text-align: center;
+      border-top: 1.5px dashed var(--border-strong);
+      margin: 2px 0;
+    }
+
+    .layer-divider span {
+      position: relative;
+      top: -9px;
+      background: #ffffff;
+      padding: 1px 10px;
+      border-radius: 99px;
+      border: 1px solid var(--border);
+      font-size: 9.5px;
+      font-weight: 800;
+      color: var(--ink-muted);
+    }
+
+    /* Spyware 4-Sensor Grid in Middle Column */
+    .spyware-arena {
+      position: relative;
+      flex: 1;
+      padding: 14px 16px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      grid-template-rows: 1fr 1fr;
+      gap: 14px;
+      align-items: center;
+    }
+
+    .sensor-card {
+      background: var(--bg-subtle);
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      opacity: 0.5;
+      transition: all 0.4s ease;
+      z-index: 2;
+    }
+
+    .sensor-card.active-sensor {
+      opacity: 1;
+      background: var(--red-soft);
+      border-color: var(--red);
+      transform: scale(1.02);
+    }
+
+    .spy-center-hub {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 82px;
+      height: 82px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 2.5px solid var(--border-strong);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 3;
+      box-shadow: 0 8px 20px rgba(15, 23, 42, 0.1);
+      transition: all 0.4s ease;
+    }
+
+    .spy-center-hub.hub-alert {
+      border-color: var(--red);
+      background: var(--red-soft);
+    }
+
+    .radar-wave {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 110px;
+      height: 110px;
+      border-radius: 50%;
+      border: 2px solid var(--red);
+      pointer-events: none;
+      opacity: 0;
+      z-index: 1;
+    }
+
+    .radar-wave.pulsing {
+      animation: pulseRadar 1.8s ease-out infinite;
+    }
+
+    /* Moving Floating Packets */
+    .moving-badge {
+      position: absolute;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 99px;
+      font-size: 11px;
+      font-weight: 800;
+      color: #ffffff;
+      background: var(--blue);
+      box-shadow: 0 8px 18px rgba(15, 23, 42, 0.18);
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.85s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .moving-badge.red-pill { background: var(--red); }
+
+    /* Telemetry Strip */
+    .telemetry-strip {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-top: 14px;
+      padding: 11px 16px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+    }
+
+    .tel-item { display: flex; flex-direction: column; gap: 3px; }
+    .tel-label { font-size: 10.5px; font-weight: 700; text-transform: uppercase; color: var(--ink-muted); }
+    .tel-val { font-family: 'Consolas', monospace; font-weight: 700; font-size: 12px; }
+    .tel-val.safe { color: var(--blue); }
+    .tel-val.danger { color: var(--red); }
+
+    /* Footer Narration */
+    .footer-panel {
+      margin: 14px 28px 22px;
+      padding: 16px 22px;
+      border-radius: 14px;
+      background: var(--blue-soft);
+      border: 1px solid var(--blue-border);
+      border-left: 5px solid var(--blue);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      transition: all 0.35s ease;
+    }
+
+    .footer-panel.threat-mode {
+      background: var(--red-soft);
+      border-color: var(--red-border);
+      border-left-color: var(--red);
+    }
+
+    .nar-meta {
+      display: inline-block;
+      font-size: 10.5px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      padding: 3px 9px;
+      border-radius: 6px;
+      background: #ffffff;
+      color: var(--blue);
+      margin-bottom: 6px;
+    }
+
+    .footer-panel.threat-mode .nar-meta { color: var(--red); }
+    .nar-text h2 { font-size: 16px; font-weight: 800; margin-bottom: 4px; }
+    .nar-text p { font-size: 13.5px; line-height: 1.5; color: var(--ink-secondary); }
+
+    .nav-btns { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+    .btn {
+      border: none;
+      border-radius: 10px;
+      padding: 10px 16px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn-ghost { background: #ffffff; color: var(--ink-primary); border: 1px solid var(--border-strong); }
+    .btn-ghost:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-primary { background: var(--blue); color: #ffffff; box-shadow: 0 4px 12px rgba(37, 99, 235, 0.25); }
+    .btn-primary.red-action { background: var(--red); box-shadow: 0 4px 12px rgba(220, 38, 38, 0.25); }
+  </style>
+</head>
+<body>
+
+<div class="shell">
+  <!-- Header -->
+  <div class="topbar">
+    <div class="brand">
+      <div class="brand-icon">
+        <img src="https://api.iconify.design/flat-color-icons/privacy.svg" width="28" height="28" alt="Security Shield" />
+      </div>
+      <div>
+        <h1 id="header-title">Arsitektur &amp; Alur Serangan: Trojan Horse</h1>
+        <p id="header-subtitle">Visualisasi pemisahan proses antara lapisan pengguna (User Space) dan proses latar belakang</p>
+      </div>
+    </div>
+
+    <div class="topbar-actions">
+      <button class="autoplay-btn" id="btn-autoplay" onclick="toggleAutoPlay()">
+        <span id="ap-icon">▶</span> <span id="ap-text">Auto-Play</span>
+      </button>
+      <div class="mode-switch">
+        <button class="mode-btn active" id="tab-trojan" onclick="setMode('trojan')">
+          <img src="https://api.iconify.design/game-icons/trojan-horse.svg?color=%232563eb" width="17" height="17" alt="Trojan" />
+          1. Trojan Horse
+        </button>
+        <button class="mode-btn" id="tab-spyware" onclick="setMode('spyware')">
+          <img src="https://api.iconify.design/fluent-emoji/eye.svg" width="17" height="17" alt="Spyware" />
+          2. Spyware
+        </button>
+      </div>
+    </div>
+  </div>
+  <div class="autoplay-progress"><div class="autoplay-fill" id="ap-bar"></div></div>
+
+  <!-- 4-Step Timeline -->
+  <div class="stepper-grid">
+    <div class="step-card" id="step-1" onclick="goToStep(1)">
+      <div class="step-header">
+        <span class="step-badge">1</span>
+        <span class="step-title" id="s1-title">Penyamaran (Wrapper)</span>
+      </div>
+      <div class="step-sub" id="s1-sub">Rekayasa sosial &amp; file umpan</div>
+    </div>
+    <div class="step-card" id="step-2" onclick="goToStep(2)">
+      <div class="step-header">
+        <span class="step-badge">2</span>
+        <span class="step-title" id="s2-title">Eksekusi &amp; Pemisahan</span>
+      </div>
+      <div class="step-sub" id="s2-sub">Fungsi normal vs kode tersembunyi</div>
+    </div>
+    <div class="step-card" id="step-3" onclick="goToStep(3)">
+      <div class="step-header">
+        <span class="step-badge">3</span>
+        <span class="step-title" id="s3-title">Persistensi &amp; Backdoor</span>
+      </div>
+      <div class="step-sub" id="s3-sub">Menanam akses di latar belakang</div>
+    </div>
+    <div class="step-card" id="step-4" onclick="goToStep(4)">
+      <div class="step-header">
+        <span class="step-badge">4</span>
+        <span class="step-title" id="s4-title">Kendali C2 &amp; Eksfiltrasi</span>
+      </div>
+      <div class="step-sub" id="s4-sub">Pencurian data ke server pelaku</div>
+    </div>
+  </div>
+
+  <!-- Interactive Stage -->
+  <div class="stage-wrapper">
+    <div class="canvas-box">
+
+      <!-- Animated Connector Lines SVG -->
+      <svg class="connector-layer" viewBox="0 0 1080 415" preserveAspectRatio="none">
+        <defs>
+          <marker id="arrow-b" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#2563eb" />
+          </marker>
+          <marker id="arrow-r" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#dc2626" />
+          </marker>
+        </defs>
+
+        <!-- Static Base Lines -->
+        <path d="M 268 150 L 326 150" stroke="#cbd5e1" stroke-width="2.5" fill="none" />
+        <path d="M 268 275 L 326 275" stroke="#cbd5e1" stroke-width="2.5" fill="none" />
+        <path d="M 754 275 L 812 275" stroke="#cbd5e1" stroke-width="2.5" fill="none" />
+        <path d="M 812 165 L 754 165" stroke="#cbd5e1" stroke-width="2.5" fill="none" />
+
+        <!-- Dynamic Active Streams -->
+        <path id="line-in-top" d="M 268 150 L 322 150" stroke="#2563eb" stroke-width="3.5" fill="none" class="stream-active" marker-end="url(#arrow-b)" opacity="0" />
+        <path id="line-in-bot" d="M 268 275 L 322 275" stroke="#dc2626" stroke-width="3.5" fill="none" class="stream-active" marker-end="url(#arrow-r)" opacity="0" />
+        <path id="line-out-bot" d="M 754 275 L 808 275" stroke="#dc2626" stroke-width="3.5" fill="none" class="stream-active" marker-end="url(#arrow-r)" opacity="0" />
+        <path id="line-out-top" d="M 812 165 L 758 165" stroke="#dc2626" stroke-width="3" fill="none" class="stream-active" marker-end="url(#arrow-r)" opacity="0" />
+      </svg>
+
+      <!-- Floating Moving Tokens -->
+      <div class="moving-badge" id="pkt-1" style="top: 134px; left: 255px;">
+        <img src="https://api.iconify.design/fluent-emoji/package.svg" width="16" height="16" alt="" />
+        <span id="pkt-1-txt">UI Normal</span>
+      </div>
+      <div class="moving-badge red-pill" id="pkt-2" style="top: 259px; left: 255px;">
+        <img src="https://api.iconify.design/fluent-emoji/bug.svg" width="16" height="16" alt="" />
+        <span id="pkt-2-txt">Payload</span>
+      </div>
+      <div class="moving-badge red-pill" id="pkt-3" style="top: 259px; left: 735px;">
+        <img src="https://api.iconify.design/fluent-emoji/key.svg" width="16" height="16" alt="" />
+        <span id="pkt-3-txt">OTP &amp; Sandi</span>
+      </div>
+
+      <!-- ==================== SCENE 1: TROJAN HORSE ==================== -->
+      <div class="scene-grid" id="scene-trojan">
+        <!-- Column 1: Vector -->
+        <div class="col-card" id="tr-col1">
+          <div class="col-header">1. Vektor Penyebaran</div>
+          <div class="col-body">
+            <div class="hero-illustration">
+              <img class="floating-img" src="https://api.iconify.design/game-icons/trojan-horse.svg?color=%232563eb" width="68" height="68" alt="Trojan Horse Illustration" />
+              <div class="hidden-bug-overlay" id="tr-bug-reveal" title="Payload Berbahaya Terungkap">
+                <img src="https://api.iconify.design/fluent-emoji/bug.svg" width="28" height="28" alt="Malware Payload" />
+              </div>
+            </div>
+
+            <div>
+              <div style="font-size: 13px; font-weight: 800;">Situs Crack / Link WhatsApp</div>
+              <div style="font-size: 11px; color: var(--ink-muted); margin-top: 2px;">Rekayasa Sosial (Social Engineering)</div>
+            </div>
+
+            <div class="info-pill-box" id="tr-wrap-card">
+              <div style="display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 11.5px; font-weight: 800; color: var(--blue);">
+                <img src="https://api.iconify.design/fluent-emoji/package.svg" width="18" height="18" alt="" />
+                Undangan_Nikah.apk
+              </div>
+              <div style="font-size: 10px; color: var(--ink-secondary); margin-top: 3px;">Tampilan luar: File undangan sah</div>
+              <div style="margin-top: 7px; padding: 5px 8px; border-radius: 7px; background: var(--red-soft); border: 1px dashed var(--red); font-size: 10px; font-weight: 800; color: var(--red);">
+                Isi Tersembunyi: Backdoor + Spyware
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Column 2: Victim Device Split OS -->
+        <div class="col-card" id="tr-col2">
+          <div class="col-header">2. Perangkat Korban (Pemisahan Proses OS)</div>
+          <div class="os-layers">
+            <!-- Top Layer: User Space -->
+            <div class="layer-panel" id="tr-user-layer">
+              <div class="layer-top">
+                <span class="layer-label">LAPISAN PENGGUNA (USER INTERFACE)</span>
+                <span class="layer-tag">TERLIHAT</span>
+              </div>
+              <div class="layer-main">
+                <div class="layer-icon-wrap">
+                  <img id="tr-ui-img" src="https://api.iconify.design/fluent-emoji/laptop.svg" width="34" height="34" alt="User Screen" />
+                </div>
+                <div style="text-align: left;">
+                  <div id="tr-ui-title" style="font-size: 13px; font-weight: 800;">Menunggu Instalasi...</div>
+                  <div id="tr-ui-desc" style="font-size: 11px; color: var(--ink-secondary); margin-top: 2px;">Pengguna belum menjalankan file.</div>
+                  <div id="tr-ui-stat" style="font-size: 10.5px; font-weight: 700; color: var(--blue); margin-top: 4px;">● Status Visual: Normal</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="layer-divider"><span>BATAS HAK AKSES SISTEM</span></div>
+
+            <!-- Bottom Layer: Hidden OS -->
+            <div class="layer-panel" id="tr-bg-layer">
+              <div class="layer-top">
+                <span class="layer-label">LAPISAN SISTEM (BACKGROUND PROCESS)</span>
+                <span class="layer-tag">TERSEMBUNYI</span>
+              </div>
+              <div class="layer-main">
+                <div class="layer-icon-wrap">
+                  <img id="tr-bg-img" src="https://api.iconify.design/fluent-emoji/gear.svg" width="34" height="34" alt="Background Process" />
+                </div>
+                <div style="text-align: left;">
+                  <div id="tr-bg-title" style="font-size: 13px; font-weight: 800;">Proses Sistem Bersih</div>
+                  <div id="tr-bg-desc" style="font-size: 11px; color: var(--ink-secondary); margin-top: 2px;">Tidak ada layanan mencurigakan aktif.</div>
+                  <div id="tr-bg-stat" style="font-size: 10.5px; font-weight: 700; color: var(--ink-muted); margin-top: 4px;">● Port Backdoor: Tertutup</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Column 3: Attacker C2 -->
+        <div class="col-card" id="tr-col3">
+          <div class="col-header">3. Server Penyerang (C2)</div>
+          <div class="col-body">
+            <div class="hero-illustration" id="tr-c2-hero" style="background: var(--bg-subtle); border-color: var(--border);">
+              <img id="tr-c2-img" src="https://api.iconify.design/fluent-emoji/detective.svg" width="64" height="64" alt="Attacker C2" />
+            </div>
+
+            <div>
+              <div style="font-size: 13px; font-weight: 800;">Command &amp; Control</div>
+              <div id="tr-c2-sub" style="font-size: 11px; color: var(--ink-muted); margin-top: 2px;">Menunggu koneksi masuk</div>
+            </div>
+
+            <div class="info-pill-box" id="tr-vault-box">
+              <div style="font-size: 10.5px; font-weight: 800; color: var(--ink-secondary);">LOG DATA &amp; KENDALI:</div>
+              <div id="tr-log-content" style="font-size: 10.5px; color: var(--ink-muted); margin-top: 5px; line-height: 1.45;">
+                - Belum ada data -
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ==================== SCENE 2: SPYWARE ==================== -->
+      <div class="scene-grid" id="scene-spyware" style="display: none;">
+        <!-- Column 1: Entry & Permission Abuse -->
+        <div class="col-card" id="sp-col1">
+          <div class="col-header">1. Eksploitasi Izin Akses</div>
+          <div class="col-body">
+            <div class="hero-illustration">
+              <img class="floating-img" src="https://api.iconify.design/fluent-emoji/mobile-phone.svg" width="64" height="64" alt="Smartphone Target" />
+              <div class="hidden-bug-overlay" id="sp-perm-warn">
+                <img src="https://api.iconify.design/fluent-emoji/warning.svg" width="26" height="26" alt="Warning" />
+              </div>
+            </div>
+
+            <div>
+              <div style="font-size: 13px; font-weight: 800;">Aplikasi Edit Foto / VPN</div>
+              <div style="font-size: 11px; color: var(--ink-muted); margin-top: 2px;">Sideloading APK Tidak Resmi</div>
+            </div>
+
+            <div class="info-pill-box" id="sp-perm-card">
+              <div style="font-size: 10.5px; font-weight: 800; color: var(--ink-primary);">Izin Sensitif Disetujui:</div>
+              <div style="font-size: 10px; color: var(--ink-secondary); margin-top: 4px; line-height: 1.4;">
+                • Baca SMS &amp; Notifikasi<br/>
+                • Layanan Aksesibilitas &amp; GPS
+              </div>
+              <div style="margin-top: 6px; padding: 4px; border-radius: 6px; background: var(--blue); color: #fff; font-size: 9.5px; font-weight: 800;">
+                STATUS: DIIZINKAN PENGGUNA
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Column 2: Surveillance Hub -->
+        <div class="col-card" id="sp-col2">
+          <div class="col-header">2. Penyadapan Senyap (Stealth Surveillance)</div>
+          <div class="spyware-arena">
+            <div class="radar-wave" id="sp-radar-a"></div>
+            <div class="radar-wave" id="sp-radar-b" style="animation-delay: 0.9s;"></div>
+
+            <!-- Center Spyware Eye -->
+            <div class="spy-center-hub" id="sp-hub">
+              <img src="https://api.iconify.design/fluent-emoji/eye.svg" width="38" height="38" alt="Spyware Eye" />
+              <span id="sp-hub-txt" style="font-size: 9px; font-weight: 800; color: var(--ink-secondary); margin-top: 2px;">IDLE</span>
+            </div>
+
+            <!-- Sensor 1 -->
+            <div class="sensor-card" id="sp-s1">
+              <img src="https://api.iconify.design/fluent-emoji/keyboard.svg" width="30" height="30" alt="Keylogger" />
+              <div style="text-align: left;">
+                <div style="font-size: 11.5px; font-weight: 800;">Keylogger</div>
+                <div style="font-size: 10px; color: var(--ink-secondary);">Rekam PIN &amp; Sandi</div>
+              </div>
+            </div>
+
+            <!-- Sensor 2 -->
+            <div class="sensor-card" id="sp-s2">
+              <img src="https://api.iconify.design/fluent-emoji/speech-balloon.svg" width="30" height="30" alt="SMS OTP" />
+              <div style="text-align: left;">
+                <div style="font-size: 11.5px; font-weight: 800;">SMS &amp; OTP</div>
+                <div style="font-size: 10px; color: var(--ink-secondary);">Sadap kode verifikasi</div>
+              </div>
+            </div>
+
+            <!-- Sensor 3 -->
+            <div class="sensor-card" id="sp-s3">
+              <img src="https://api.iconify.design/flat-color-icons/template.svg" width="30" height="30" alt="Screen Overlay" />
+              <div style="text-align: left;">
+                <div style="font-size: 11.5px; font-weight: 800;">Screen Overlay</div>
+                <div style="font-size: 10px; color: var(--ink-secondary);">Layar login palsu</div>
+              </div>
+            </div>
+
+            <!-- Sensor 4 -->
+            <div class="sensor-card" id="sp-s4">
+              <img src="https://api.iconify.design/fluent-emoji/round-pushpin.svg" width="30" height="30" alt="GPS Tracker" />
+              <div style="text-align: left;">
+                <div style="font-size: 11.5px; font-weight: 800;">GPS &amp; Galeri</div>
+                <div style="font-size: 10px; color: var(--ink-secondary);">Lacak lokasi &amp; foto</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Column 3: Data Exfiltration Database -->
+        <div class="col-card" id="sp-col3">
+          <div class="col-header">3. Database Penyerang (C2)</div>
+          <div class="col-body">
+            <div class="hero-illustration" id="sp-c2-hero" style="background: var(--bg-subtle); border-color: var(--border);">
+              <img src="https://api.iconify.design/flat-color-icons/database.svg" width="62" height="62" alt="Database Server" />
+            </div>
+
+            <div>
+              <div style="font-size: 13px; font-weight: 800;">Storage Server Pelaku</div>
+              <div id="sp-c2-sub" style="font-size: 11px; color: var(--ink-muted); margin-top: 2px;">Menunggu paket data</div>
+            </div>
+
+            <div class="info-pill-box" id="sp-vault-box">
+              <div style="font-size: 10.5px; font-weight: 800; color: var(--ink-secondary);">DATA PRIBADI TEREKAM:</div>
+              <div id="sp-log-content" style="font-size: 10.5px; color: var(--ink-muted); margin-top: 5px; line-height: 1.45;">
+                - Belum ada data -
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Real-Time OS Telemetry -->
+    <div class="telemetry-strip">
+      <div class="tel-item">
+        <span class="tel-label">Proses Aktif (OS)</span>
+        <span class="tel-val safe" id="tel-proc">System Idle (Normal)</span>
+      </div>
+      <div class="tel-item">
+        <span class="tel-label">Trafik Jaringan</span>
+        <span class="tel-val safe" id="tel-net">Tidak ada trafik mencurigakan</span>
+      </div>
+      <div class="tel-item">
+        <span class="tel-label">Indikator Pengguna</span>
+        <span class="tel-val safe" id="tel-stealth">Perangkat terasa normal</span>
+      </div>
+      <div class="tel-item">
+        <span class="tel-label">Status Keamanan</span>
+        <span class="tel-val safe" id="tel-risk">AMAN (Baseline)</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Footer Narration -->
+  <div class="footer-panel" id="footer-panel">
+    <div class="nar-text">
+      <span class="nar-meta" id="nar-badge">PANDUAN PRESENTASI</span>
+      <h2 id="nar-title">Siap Memulai Simulasi Trojan Horse</h2>
+      <p id="nar-desc">Tekan tombol <strong>"Tahap 1"</strong> atau gunakan tombol panah keyboard <strong>(→)</strong> untuk memutar animasi secara bertahap.</p>
+    </div>
+    <div class="nav-btns">
+      <button class="btn btn-ghost" id="btn-prev" onclick="prevStep()" disabled>◀ Sebelumnya</button>
+      <button class="btn btn-primary" id="btn-next" onclick="nextStep()">Tahap 1 ▶</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  let currentMode = 'trojan';
+  let currentStep = 0;
+  let autoPlayTimer = null;
+  let progressTimer = null;
+
+  const dataConfig = {
+    trojan: {
+      title: 'Arsitektur & Alur Serangan: Trojan Horse',
+      subtitle: 'Visualisasi pemisahan proses antara lapisan pengguna (User Space) dan proses latar belakang',
+      steps: [
+        { title: 'Penyamaran (Wrapper)', sub: 'Rekayasa sosial & file umpan' },
+        { title: 'Eksekusi & Pemisahan', sub: 'Fungsi normal vs kode tersembunyi' },
+        { title: 'Persistensi & Backdoor', sub: 'Menanam akses di latar belakang' },
+        { title: 'Kendali C2 & Eksfiltrasi', sub: 'Pencurian data ke server pelaku' }
+      ],
+      narration: [
+        {
+          badge: 'PENGANTAR TROJAN HORSE',
+          title: 'Siap Memulai Simulasi Trojan Horse',
+          desc: 'Klik "Tahap 1" atau tekan Panah Kanan (→) untuk melihat bagaimana Trojan membungkus kode berbahaya di dalam aplikasi yang tampak sah.',
+          btn: 'Tahap 1: Penyamaran ▶',
+          threat: false,
+          tel: ['System Idle (Normal)', 'Port Outbound: Standar', 'Layar: Normal', 'AMAN (Baseline)']
+        },
+        {
+          badge: 'TAHAP 1 • PENYAMARAN (DISGUISE)',
+          title: '1. Pengemasan Umpan melalui Rekayasa Sosial',
+          desc: 'Penyerang menyisipkan kode berbahaya ke dalam file yang tampak bermanfaat (seperti software crack atau file Undangan_Nikah.apk) agar korban tertarik mengunduhnya.',
+          btn: 'Tahap 2: Eksekusi ▶',
+          threat: false,
+          tel: ['browser.exe / whatsapp.apk', 'Mengunduh file eksternal...', 'Layar: Unduhan file sah', 'WASPADA (File Tidak Resmi)']
+        },
+        {
+          badge: 'TAHAP 2 • DUAL-PROCESS SPLIT',
+          title: '2. Instalasi & Pemisahan Proses (Terlihat vs Tersembunyi)',
+          desc: 'Saat file dijalankan, Trojan memecah eksekusi: tampilan undangan normal terbuka di layar pengguna agar tidak curiga, sementara payload berbahaya menyusup ke latar belakang.',
+          btn: 'Tahap 3: Backdoor ▶',
+          threat: true,
+          tel: ['ui_app.exe + dropper_sys.dll', 'Injeksi memori lokal', 'Layar: Aplikasi berfungsi normal', 'TERINFEKSI (Penyusupan Awal)']
+        },
+        {
+          badge: 'TAHAP 3 • PERSISTENSI & BACKDOOR',
+          title: '3. Aktivasi Pintu Belakang (Backdoor) di Latar Belakang',
+          desc: 'Payload berbahaya mendaftarkan dirinya di startup sistem dan membuka port tersembunyi (Backdoor) agar penyerang dapat memintas autentikasi keamanan.',
+          btn: 'Tahap 4: Eksfiltrasi ▶',
+          threat: true,
+          tel: ['svchost_patch.exe (Hidden)', 'Listening Port: 4444 (Backdoor)', 'Layar: Tetap tampak normal', 'BAHAYA (Akses Jarak Jauh Terbuka)']
+        },
+        {
+          badge: 'TAHAP 4 • COMMAND & CONTROL (C2)',
+          title: '4. Kendali Penuh & Pencurian Kredensial ke Server C2',
+          desc: 'Server penyerang terhubung melalui backdoor, mengendalikan perangkat dari jauh, dan menyedot kata sandi serta kode OTP korban tanpa sepengetahuan pemilik.',
+          btn: 'Ulangi Simulasi ↺',
+          threat: true,
+          tel: ['backdoor_agent.exe (Active)', 'TCP Outbound -> 185.x.x.x:443', 'Layar: Tidak ada peringatan', 'KRITIS (Data & Kendali Bocor)']
+        }
+      ]
+    },
+    spyware: {
+      title: 'Arsitektur & Alur Serangan: Spyware',
+      subtitle: 'Visualisasi eksploitasi izin akses, pemantauan senyap (stealth), dan pengiriman data curian',
+      steps: [
+        { title: 'Eksploitasi Izin Akses', sub: 'Persetujuan akses berlebihan' },
+        { title: 'Aktivasi Mode Senyap', sub: 'Beroperasi tanpa terdeteksi' },
+        { title: 'Penyadapan Multi-Sensor', sub: 'Keylogger, SMS OTP, Layar & GPS' },
+        { title: 'Eksfiltrasi ke Server C2', sub: 'Pengiriman rekaman data rutin' }
+      ],
+      narration: [
+        {
+          badge: 'PENGANTAR SPYWARE',
+          title: 'Siap Memulai Simulasi Spyware',
+          desc: 'Klik "Tahap 1" atau tekan Panah Kanan (→) untuk melihat bagaimana Spyware memata-matai aktivitas perangkat secara diam-diam.',
+          btn: 'Tahap 1: Izin Akses ▶',
+          threat: false,
+          tel: ['Android / OS Normal', 'Trafik Jaringan: Standar', 'Performa: Stabil', 'AMAN (Baseline)']
+        },
+        {
+          badge: 'TAHAP 1 • PERMISSION ABUSE',
+          title: '1. Penyusupan & Persetujuan Izin Akses Berlebihan',
+          desc: 'Aplikasi dari sumber tidak resmi meminta izin sensitif (Aksesibilitas, Baca SMS, Rekam Layar, Lokasi) yang langsung disetujui pengguna tanpa membaca detailnya.',
+          btn: 'Tahap 2: Mode Senyap ▶',
+          threat: false,
+          tel: ['installer_mod.apk', 'Izin: READ_SMS, BIND_ACCESSIBILITY', 'Performa: Normal', 'WASPADA (Izin Berisiko Tinggi)']
+        },
+        {
+          badge: 'TAHAP 2 • STEALTH SURVEILLANCE',
+          title: '2. Beroperasi Senyap di Latar Belakang (Stealth)',
+          desc: 'Spyware menyembunyikan ikonnya dan menjaga konsumsi baterai/CPU tetap rendah agar tidak memperlambat perangkat sehingga korban tidak curiga.',
+          btn: 'Tahap 3: Penyadapan ▶',
+          threat: true,
+          tel: ['com.android.sys.update (Stealth)', 'Daemon pengintai aktif', 'Performa: Tidak ada lag mencolok', 'TERINFEKSI (Pengintaian Aktif)']
+        },
+        {
+          badge: 'TAHAP 3 • MULTI-VECTOR HARVESTING',
+          title: '3. Perekaman Ketikan, SMS OTP, Layar & Lokasi',
+          desc: 'Empat modul sensor bekerja bersamaan: Keylogger mencatat PIN m-Banking, pembaca SMS menyadap kode OTP, dan screen overlay menampilkan layar login palsu.',
+          btn: 'Tahap 4: Kirim Data ▶',
+          threat: true,
+          tel: ['keylog_hook + sms_interceptor', 'Buffer lokal terenkripsi', 'Performa: Tampak wajar', 'BAHAYA (Kredensial Terekam)']
+        },
+        {
+          badge: 'TAHAP 4 • DATA EXFILTRATION',
+          title: '4. Pengiriman Data Rahasia ke Database Penyerang',
+          desc: 'Seluruh rekaman percakapan, kode OTP, PIN perbankan, dan titik koordinat GPS dikirim secara berkala lewat internet ke server penyerang.',
+          btn: 'Ulangi Simulasi ↺',
+          threat: true,
+          tel: ['exfil_uploader.service', 'HTTPS POST -> C2 Storage', 'Performa: Normal (Senyap)', 'KRITIS (Privasi & Keuangan Terancam)']
+        }
+      ]
+    }
+  };
+
+  function setMode(mode) {
+    stopAutoPlay();
+    currentMode = mode;
+    document.getElementById('tab-trojan').classList.toggle('active', mode === 'trojan');
+    document.getElementById('tab-spyware').classList.toggle('active', mode === 'spyware');
+    document.getElementById('scene-trojan').style.display = mode === 'trojan' ? 'grid' : 'none';
+    document.getElementById('scene-spyware').style.display = mode === 'spyware' ? 'grid' : 'none';
+
+    const cfg = dataConfig[mode];
+    document.getElementById('header-title').innerText = cfg.title;
+    document.getElementById('header-subtitle').innerText = cfg.subtitle;
+
+    cfg.steps.forEach((m, i) => {
+      document.getElementById(`s${i + 1}-title`).innerText = m.title;
+      document.getElementById(`s${i + 1}-sub`).innerText = m.sub;
+    });
+
+    goToStep(0);
+  }
+
+  function goToStep(step) {
+    currentStep = step;
+    const cfg = dataConfig[currentMode];
+    const nar = cfg.narration[step];
+
+    for (let i = 1; i <= 4; i++) {
+      const card = document.getElementById(`step-${i}`);
+      card.className = 'step-card';
+      if (i === step) card.classList.add(nar.threat ? 'active-red' : 'active-blue');
+    }
+
+    ['tel-proc', 'tel-net', 'tel-stealth', 'tel-risk'].forEach((id, idx) => {
+      const el = document.getElementById(id);
+      el.innerText = nar.tel[idx];
+      el.className = 'tel-val ' + (step >= 2 ? 'danger' : 'safe');
+    });
+
+    const panel = document.getElementById('footer-panel');
+    const nextBtn = document.getElementById('btn-next');
+    panel.classList.toggle('threat-mode', nar.threat);
+    nextBtn.classList.toggle('red-action', nar.threat);
+
+    document.getElementById('nar-badge').innerText = nar.badge;
+    document.getElementById('nar-title').innerText = nar.title;
+    document.getElementById('nar-desc').innerText = nar.desc;
+    nextBtn.innerText = nar.btn;
+    document.getElementById('btn-prev').disabled = step === 0;
+
+    if (currentMode === 'trojan') renderTrojan(step);
+    else renderSpyware(step);
+  }
+
+  function renderTrojan(s) {
+    const lInTop = document.getElementById('line-in-top');
+    const lInBot = document.getElementById('line-in-bot');
+    const lOutBot = document.getElementById('line-out-bot');
+    const lOutTop = document.getElementById('line-out-top');
+
+    const pkt1 = document.getElementById('pkt-1');
+    const pkt2 = document.getElementById('pkt-2');
+    const pkt3 = document.getElementById('pkt-3');
+
+    const bugReveal = document.getElementById('tr-bug-reveal');
+    const wrapCard = document.getElementById('tr-wrap-card');
+    const userLayer = document.getElementById('tr-user-layer');
+    const bgLayer = document.getElementById('tr-bg-layer');
+    const c2Card = document.getElementById('tr-col3');
+    const vaultBox = document.getElementById('tr-vault-box');
+
+    // Reset lines & packets
+    lInTop.setAttribute('opacity', s >= 2 ? '1' : '0');
+    lInBot.setAttribute('opacity', s >= 2 ? '1' : '0');
+    lOutBot.setAttribute('opacity', s >= 4 ? '1' : '0');
+    lOutTop.setAttribute('opacity', s >= 4 ? '1' : '0');
+
+    pkt1.style.opacity = s === 2 ? '1' : '0';
+    pkt1.style.left = s >= 2 ? '285px' : '250px';
+    document.getElementById('pkt-1-txt').innerText = 'UI Normal';
+
+    pkt2.style.opacity = s === 2 ? '1' : '0';
+    pkt2.style.left = s >= 2 ? '285px' : '250px';
+    document.getElementById('pkt-2-txt').innerText = 'Backdoor';
+
+    pkt3.style.opacity = s === 4 ? '1' : '0';
+    pkt3.style.left = s === 4 ? '765px' : '730px';
+    document.getElementById('pkt-3-txt').innerText = 'OTP & Sandi';
+
+    bugReveal.classList.toggle('revealed', s >= 2);
+    wrapCard.className = 'info-pill-box' + (s >= 1 ? ' blue-box' : '');
+
+    if (s <= 1) {
+      userLayer.className = 'layer-panel';
+      document.getElementById('tr-ui-title').innerText = s === 1 ? 'File Siap Diunduh...' : 'Menunggu Instalasi...';
+      document.getElementById('tr-ui-desc').innerText = s === 1 ? 'Korban mengklik Undangan_Nikah.apk' : 'Pengguna belum menjalankan file.';
+      document.getElementById('tr-ui-stat').innerText = '● Status Visual: Normal';
+      document.getElementById('tr-ui-stat').style.color = 'var(--blue)';
+
+      bgLayer.className = 'layer-panel';
+      document.getElementById('tr-bg-img').src = 'https://api.iconify.design/fluent-emoji/gear.svg';
+      document.getElementById('tr-bg-title').innerText = 'Proses Sistem Bersih';
+      document.getElementById('tr-bg-desc').innerText = 'Tidak ada layanan mencurigakan aktif.';
+      document.getElementById('tr-bg-stat').innerText = '● Port Backdoor: Tertutup';
+      document.getElementById('tr-bg-stat').style.color = 'var(--ink-muted)';
+
+      c2Card.className = 'col-card';
+      document.getElementById('tr-c2-sub').innerText = 'Menunggu koneksi masuk';
+      document.getElementById('tr-c2-sub').style.color = 'var(--ink-muted)';
+      vaultBox.className = 'info-pill-box';
+      document.getElementById('tr-log-content').innerHTML = '- Belum ada data -';
+    } else if (s === 2) {
+      userLayer.className = 'layer-panel user-active';
+      document.getElementById('tr-ui-title').innerText = 'Undangan Digital Terbuka ✓';
+      document.getElementById('tr-ui-desc').innerText = 'Tampilan undangan berjalan lancar di layar.';
+      document.getElementById('tr-ui-stat').innerText = '● Korban tidak menaruh curiga';
+
+      bgLayer.className = 'layer-panel bg-infected';
+      document.getElementById('tr-bg-img').src = 'https://api.iconify.design/fluent-emoji/bug.svg';
+      document.getElementById('tr-bg-title').innerText = 'Dropper Berbahaya Menyusup!';
+      document.getElementById('tr-bg-desc').innerText = 'Mengekstrak modul backdoor ke sistem.';
+      document.getElementById('tr-bg-stat').innerText = '● Status: Menyiapkan eksploitasi';
+      document.getElementById('tr-bg-stat').style.color = 'var(--red)';
+
+      c2Card.className = 'col-card';
+      vaultBox.className = 'info-pill-box';
+      document.getElementById('tr-log-content').innerHTML = '- Belum ada data -';
+    } else if (s === 3) {
+      userLayer.className = 'layer-panel user-active';
+      bgLayer.className = 'layer-panel bg-infected';
+      document.getElementById('tr-bg-img').src = 'https://api.iconify.design/fluent-emoji/unlocked.svg';
+      document.getElementById('tr-bg-title').innerText = 'Backdoor Aktif & Persisten!';
+      document.getElementById('tr-bg-desc').innerText = 'Terdaftar di Startup; memintas firewall.';
+      document.getElementById('tr-bg-stat').innerText = '● Port Tersembunyi: TERBUKA';
+
+      c2Card.className = 'col-card border-red';
+      document.getElementById('tr-c2-sub').innerText = 'Handshake berhasil!';
+      document.getElementById('tr-c2-sub').style.color = 'var(--red)';
+      vaultBox.className = 'info-pill-box';
+      document.getElementById('tr-log-content').innerHTML = 'Koneksi jarak jauh siap...';
+    } else if (s === 4) {
+      userLayer.className = 'layer-panel user-active';
+      bgLayer.className = 'layer-panel bg-infected';
+      document.getElementById('tr-bg-img').src = 'https://api.iconify.design/fluent-emoji/unlocked.svg';
+      document.getElementById('tr-bg-title').innerText = 'Kendali Jarak Jauh & Penyedotan!';
+      document.getElementById('tr-bg-desc').innerText = 'Membaca SMS OTP & mengirim ke C2.';
+      document.getElementById('tr-bg-stat').innerText = '● Koneksi C2: AKTIF MENGIRIM';
+
+      c2Card.className = 'col-card border-red';
+      document.getElementById('tr-c2-sub').innerText = 'Menerima data korban!';
+      document.getElementById('tr-c2-sub').style.color = 'var(--red)';
+      vaultBox.className = 'info-pill-box red-box';
+      document.getElementById('tr-log-content').innerHTML =
+        '<strong style="color:var(--red);">✓ SMS OTP M-Banking<br/>✓ Kredensial Login<br/>✓ Akses Shell Penuh</strong>';
+    }
+  }
+
+  function renderSpyware(s) {
+    const lInTop = document.getElementById('line-in-top');
+    const lInBot = document.getElementById('line-in-bot');
+    const lOutBot = document.getElementById('line-out-bot');
+    const lOutTop = document.getElementById('line-out-top');
+
+    const pkt1 = document.getElementById('pkt-1');
+    const pkt2 = document.getElementById('pkt-2');
+    const pkt3 = document.getElementById('pkt-3');
+
+    const permWarn = document.getElementById('sp-perm-warn');
+    const permCard = document.getElementById('sp-perm-card');
+    const hub = document.getElementById('sp-hub');
+    const hubTxt = document.getElementById('sp-hub-txt');
+    const radarA = document.getElementById('sp-radar-a');
+    const radarB = document.getElementById('sp-radar-b');
+    const sensors = ['sp-s1', 'sp-s2', 'sp-s3', 'sp-s4'].map(id => document.getElementById(id));
+    const c2Card = document.getElementById('sp-col3');
+    const vaultBox = document.getElementById('sp-vault-box');
+
+    lInTop.setAttribute('opacity', s >= 1 ? '1' : '0');
+    lInBot.setAttribute('opacity', '0');
+    lOutBot.setAttribute('opacity', s >= 4 ? '1' : '0');
+    lOutTop.setAttribute('opacity', '0');
+
+    pkt1.style.opacity = s === 1 ? '1' : '0';
+    pkt1.style.left = s >= 1 ? '285px' : '250px';
+    document.getElementById('pkt-1-txt').innerText = 'Izin Akses';
+
+    pkt2.style.opacity = '0';
+
+    pkt3.style.opacity = s === 4 ? '1' : '0';
+    pkt3.style.left = s === 4 ? '765px' : '730px';
+    document.getElementById('pkt-3-txt').innerText = 'PIN & GPS';
+
+    permWarn.classList.toggle('revealed', s >= 1);
+    permCard.className = 'info-pill-box' + (s >= 1 ? ' blue-box' : '');
+
+    radarA.classList.toggle('pulsing', s >= 2);
+    radarB.classList.toggle('pulsing', s >= 2);
+    hub.classList.toggle('hub-alert', s >= 2);
+    hubTxt.innerText = s === 0 ? 'IDLE' : (s === 1 ? 'READY' : 'STEALTH');
+    hubTxt.style.color = s >= 2 ? 'var(--red)' : 'var(--ink-secondary)';
+
+    sensors.forEach(el => el.classList.toggle('active-sensor', s >= 3));
+
+    if (s <= 3) {
+      c2Card.className = 'col-card';
+      document.getElementById('sp-c2-sub').innerText = 'Menunggu paket data';
+      document.getElementById('sp-c2-sub').style.color = 'var(--ink-muted)';
+      vaultBox.className = 'info-pill-box';
+      document.getElementById('sp-log-content').innerHTML = '- Belum ada data -';
+    } else {
+      c2Card.className = 'col-card border-red';
+      document.getElementById('sp-c2-sub').innerText = 'Menerima aliran data!';
+      document.getElementById('sp-c2-sub').style.color = 'var(--red)';
+      vaultBox.className = 'info-pill-box red-box';
+      document.getElementById('sp-log-content').innerHTML =
+        '<strong style="color:var(--red);">✓ PIN M-Banking: 849201<br/>✓ OTP SMS: 551902<br/>✓ Koordinat GPS &amp; Chat</strong>';
+    }
+  }
+
+  function nextStep() {
+    goToStep(currentStep < 4 ? currentStep + 1 : 0);
+  }
+
+  function prevStep() {
+    if (currentStep > 0) goToStep(currentStep - 1);
+  }
+
+  function toggleAutoPlay() {
+    if (autoPlayTimer) {
+      stopAutoPlay();
+    } else {
+      const btn = document.getElementById('btn-autoplay');
+      const bar = document.getElementById('ap-bar');
+      btn.classList.add('running');
+      document.getElementById('ap-icon').innerText = '⏸';
+      document.getElementById('ap-text').innerText = 'Jeda Auto';
+      if (currentStep === 0) goToStep(1);
+
+      let elapsed = 0;
+      const intervalMs = 4500;
+      progressTimer = setInterval(() => {
+        elapsed += 100;
+        bar.style.width = Math.min((elapsed / intervalMs) * 100, 100) + '%';
+      }, 100);
+
+      autoPlayTimer = setInterval(() => {
+        elapsed = 0;
+        bar.style.width = '0%';
+        goToStep(currentStep < 4 ? currentStep + 1 : 1);
+      }, intervalMs);
+    }
+  }
+
+  function stopAutoPlay() {
+    clearInterval(autoPlayTimer);
+    clearInterval(progressTimer);
+    autoPlayTimer = null;
+    progressTimer = null;
+    document.getElementById('btn-autoplay').classList.remove('running');
+    document.getElementById('ap-icon').innerText = '▶';
+    document.getElementById('ap-text').innerText = 'Auto-Play';
+    document.getElementById('ap-bar').style.width = '0%';
+  }
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowRight' || e.key === ' ') {
+      e.preventDefault();
+      stopAutoPlay();
+      nextStep();
+    } else if (e.key === 'ArrowLeft') {
+      e.preventDefault();
+      stopAutoPlay();
+      prevStep();
+    }
+  });
+
+  setMode('trojan');
+</script>
+</body>
+</html>

@@ -1,0 +1,22 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+class Peminjaman extends Model
+{
+    protected $table = 'peminjaman';
+    protected $fillable = ['anggota_id', 'book_id', 'tanggal_pinjam'];
+
+    public function anggota(): BelongsTo
+    {
+        return $this->belongsTo(Anggota::class);
+    }
+
+    public function buku(): BelongsTo
+    {
+        return $this->belongsTo(Book::class, 'book_id');
+    }
+}
